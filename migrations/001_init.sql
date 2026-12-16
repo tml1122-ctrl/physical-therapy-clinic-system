@@ -57,9 +57,9 @@ CREATE TABLE IF NOT EXISTS orders (
 );
 
 INSERT INTO therapists (name, title, specialty) VALUES
-    ('治療師甲', '資深物理治療師', '肩頸照護、姿勢評估'),
-    ('治療師乙', '運動物理治療師', '運動傷害、肌力訓練'),
-    ('治療師丙', '復健治療師', '下背照護、術後功能訓練');
+    ('林承翰', '資深物理治療師', '肩頸照護、姿勢評估'),
+    ('陳怡君', '運動物理治療師', '運動傷害、肌力訓練'),
+    ('王柏翔', '復健治療師', '下背照護、術後功能訓練');
 
 INSERT INTO treatments (name, duration_mins, price) VALUES
     ('初次物理治療評估＋徒手治療', 50, 1500),
