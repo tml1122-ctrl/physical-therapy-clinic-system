@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>禾新物理治療所｜預約、班表與副產品系統</title>
+  <link rel="stylesheet" href="/ui/css/style.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand-mark">
+        <div class="brand-badge">禾</div>
+        <div>
+          <h1 class="brand-title">禾新物理治療所</h1>
+          <p class="brand-sub">預約排班、治療師時段與復健副產品管理系統</p>
+        </div>
+      </div>
+      <nav class="tabs" aria-label="主功能分頁">
+        <button class="tab-btn active" data-tab="appointments" onclick="switchTab('appointments')">預約與看診</button>
+        <button class="tab-btn" data-tab="schedules" onclick="switchTab('schedules')">治療師班表</button>
+        <button class="tab-btn" data-tab="shop" onclick="switchTab('shop')">副產品與訂單</button>
+        <button class="tab-btn" data-tab="team" onclick="switchTab('team')">治療師與療程</button>
+      </nav>
+    </header>
+
+    <section class="hero-grid">
+      <div class="hero-banner">
+        <img src="/ui/img/clinic-banner.jpg" alt="禾新物理治療所環境" onerror="this.style.display='none'" />
+        <div class="hero-content">
+          <span class="hero-tag">HEXIN PHYSICAL THERAPY</span>
+          <h2>一對一徒手評估 × 運動復健 × 居家護具選購</h2>
+          <p>支援治療師時段防撞單、班表快速帶入預約與副產品庫存自動扣減／回補。</p>
+        </div>
+      </div>
+
+      <div class="kpis">
+        <div class="kpi-card">
+          <span class="kpi-label">已預約療程</span>
+          <span class="kpi-value" id="kpiBooked">0</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">已完成療程</span>
+          <span class="kpi-value" id="kpiCompleted">0</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">待取貨副產品訂單</span>
+          <span class="kpi-value" id="kpiPendingOrders">0</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">有效預估總營收</span>
+          <span class="kpi-value" id="kpiRevenue">$0</span>
+        </div>
+      </div>
+    </section>
+
+    <div id="banner" class="banner info">系統載入中…</div>
+
+    <!-- 分頁 1：預約與看診 -->
+    <section id="panel-appointments" class="panel active">
+      <div class="card">
+        <div class="card-header">
+          <h2>新增客戶預約</h2>
+          <button type="button" onclick="switchTab('schedules')">從班表挑選時段 →</button>
+        </div>
+        <div class="form-grid">
+          <div>
+            <label for="apptTherapist">治療師（由班表帶入）</label>
+            <select id="apptTherapist" disabled></select>
+          </div>
+          <div>
+            <label for="apptTreatment">療程項目（由療程清單帶入）</label>
+            <select id="apptTreatment" disabled></select>
+          </div>
+          <div>
+            <label for="apptDate">預約日期（由班表帶入）</label>
+            <input id="apptDate" type="text" readonly placeholder="請先從班表挑選時段" />
+          </div>
+          <div>
+            <label for="apptSlot">預約時段（由班表帶入）</label>
+            <input id="apptSlot" type="text" readonly placeholder="請先從班表挑選時段" />
+          </div>
+          <div>
+            <label for="apptName">客戶姓名</label>
+            <input id="apptName" type="text" placeholder="例如：周子涵" />
+          </div>
+          <div>
+            <label for="apptPhone">聯絡電話</label>
+            <input id="apptPhone" type="text" placeholder="例如：0933-444-555" />
+          </div>
+          <div>
+            <label for="apptComplaint">主訴／備註</label>
+            <input id="apptComplaint" type="text" placeholder="選填，例如：久坐下背緊" />
+          </div>
+          <div>
+            <button class="primary submit-full" type="button" onclick="submitAppointment()">建立預約</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>預約紀錄列表</h2>
+          <div class="toolbar">
+            <select id="filterStatus" onchange="loadAppointments()">
+              <option value="all">全部狀態</option>
+              <option value="booked">已預約</option>
+              <option value="completed">已完成</option>
+              <option value="cancelled">已取消</option>
+            </select>
+            <input id="filterQuery" type="text" placeholder="搜尋客戶姓名或電話" oninput="loadAppointments()" />
+            <button type="button" onclick="refreshAll()">重新整理</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>日期／時段</th>
+                <th>客戶</th>
+                <th>治療師</th>
+                <th>療程（費用）</th>
+                <th>主訴</th>
+                <th>狀態</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="apptBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 分頁 2：治療師班表 -->
+    <section id="panel-schedules" class="panel">
+      <div class="card">
+        <div class="card-header">
+          <h2>可預約時段卡片（點擊可帶入預約表單）</h2>
+          <div class="toolbar">
+            <input id="schedFilterDate" type="date" onchange="loadSchedules()" />
+            <select id="schedFilterTherapist" onchange="loadSchedules()">
+              <option value="">全部治療師</option>
+            </select>
+            <button type="button" onclick="clearScheduleFilters()">清除篩選</button>
+          </div>
+        </div>
+        <div id="scheduleCards" class="schedule-cards"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>新增治療師可預約時段</h2>
+        </div>
+        <div class="form-grid">
+          <div>
+            <label for="schedTherapist">治療師</label>
+            <select id="schedTherapist"></select>
+          </div>
+          <div>
+            <label for="schedDate">排班日期</label>
+            <input id="schedDate" type="date" />
+          </div>
+          <div>
+            <label for="schedSlot">時段</label>
+            <input id="schedSlot" type="text" placeholder="例如：10:30" />
+          </div>
+          <div>
+            <button class="primary submit-full" type="button" onclick="submitSchedule()">新增班表時段</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 分頁 3：副產品與訂單 -->
+    <section id="panel-shop" class="panel">
+      <div class="card">
+        <div class="card-header">
+          <h2>復健副產品商城（點選商品可帶入下方下單）</h2>
+        </div>
+        <div id="productCatalog" class="catalog-grid"></div>
+
+        <div class="card-header">
+          <h2>快速建立副產品訂單</h2>
+        </div>
+        <div class="form-grid">
+          <div>
+            <label for="orderProduct">副產品</label>
+            <select id="orderProduct"></select>
+          </div>
+          <div>
+            <label for="orderQty">數量</label>
+            <input id="orderQty" type="number" min="1" value="1" />
+          </div>
+          <div>
+            <label for="orderName">客戶姓名</label>
+            <input id="orderName" type="text" placeholder="例如：張偉誠" />
+          </div>
+          <div>
+            <label for="orderPhone">聯絡電話</label>
+            <input id="orderPhone" type="text" placeholder="例如：0911-222-333" />
+          </div>
+          <div class="span-2">
+            <button class="primary submit-full" type="button" onclick="submitOrder()">成立訂單並扣減庫存</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>副產品訂單紀錄</h2>
+          <button type="button" onclick="exportOrdersCsv()">匯出 CSV</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>客戶</th>
+                <th>品項</th>
+                <th>數量</th>
+                <th>總金額</th>
+                <th>狀態</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="orderBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 分頁 4：治療師與療程 -->
+    <section id="panel-team" class="panel">
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header">
+            <h2>治療師團隊</h2>
+          </div>
+          <div id="therapistList" class="team-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>物理治療療程項目</h2>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>療程名稱</th>
+                  <th>時長</th>
+                  <th>自費參考價</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="treatmentBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="/ui/js/app.js"></script>
+</body>
+</html>
