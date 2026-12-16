@@ -1,91 +1,93 @@
 # 禾新物理治療所｜預約、班表與副產品管理系統
 
-課堂專題原型，示範物理治療所的預約排程、治療師班表，以及復健副產品訂單與庫存管理流程。**本專案為教學／展示用途，並非可直接投入營運的醫療資訊系統。**
+整合物理治療所日常營運流程的後台管理系統，涵蓋治療師班表排程、客戶看診預約防撞與改期、療程目錄管理，以及復健副產品庫存補貨、訂單處理與營收統計報表。
 
-## 功能
+## 系統畫面預覽
 
-- **預約管理**：建立、查詢、改期、取消及完成預約；檢查治療師時段衝突。
-- **治療師班表**：新增與篩選可預約時段，從班表卡片帶入預約表單。
-- **副產品與訂單**：商品瀏覽、下單扣庫存、補貨、取貨、取消訂單時回補庫存。
-- **營運概覽**：顯示預約、完成療程、待取貨訂單及預估營收統計。
-- **CSV 匯出**：匯出副產品訂單紀錄。
+![禾新物理治療所系統畫面](docs/demo.jpg)
 
-## 技術
+## 核心功能
 
-- Backend: Python, FastAPI, Pydantic
-- Database: SQLite, SQL migration
-- Frontend: HTML, CSS, JavaScript
-- Tests: pytest, FastAPI TestClient
+- **營運概覽儀表板**：即時統計已預約療程、已完成療程、待取貨訂單數與有效預估總營收。
+- **預約管理與防撞**：支援建立、查詢、改期、取消及完成預約；建立與改期時自動檢查治療師排班時段與撞單衝突，取消後即時釋出時段。
+- **治療師班表排程**：支援依日期與治療師篩選可預約時段、建立新班表，以及點擊班表卡片一鍵帶入預約或完成改期。
+- **復健副產品與庫存管理**：提供商品瀏覽、「選購」自動扣減庫存、「補貨」輸入正整數直接累加庫存、低庫存警示，以及訂單取貨／取消自動回補庫存。
+- **訂單紀錄匯出**：支援一鍵匯出含 UTF-8 BOM 的副產品訂單 CSV 報表，方便對帳與彙整。
+
+## 技術架構
+
+- **Backend**：Python 3.10+、FastAPI、Pydantic
+- **Database**：SQLite、遞增 SQL Migration
+- **Frontend**：HTML5、CSS3、Vanilla JavaScript（三層架構 `routes` → `facade` → `repository`）
+- **Tests**：pytest、FastAPI TestClient
 
 ## 專案結構
 
 ```text
 .
-├── migrations/       # SQLite schema 與初始目錄資料
-├── scripts/          # Demo 資料初始化
+├── docs/             # 系統規格、開發紀錄、藍圖與展示截圖 (demo.jpg)
+├── migrations/       # SQLite schema 與初始治療師／療程／商品目錄資料
+├── scripts/          # 展示用初始預約與訂單資料腳本
 ├── src/
-│   ├── routes.py     # HTTP API 與靜態頁面路由
-│   ├── facade.py     # 業務規則與狀態流程
-│   ├── repository.py # SQL 與資料存取
-│   ├── db.py
-│   ├── migrate.py
-│   └── errors.py
-├── test/             # pytest 測試
-├── ui/               # HTML/CSS/JavaScript 前端
+│   ├── routes.py     # HTTP API 端點與靜態頁面路由
+│   ├── facade.py     # 業務規則、排班／防撞檢查與狀態流轉
+│   ├── repository.py # SQLite 資料存取與交易操作
+│   ├── db.py         # 資料庫連線管理
+│   ├── migrate.py    # 遞增 Migration 執行器
+│   └── errors.py     # 統一業務與 HTTP 錯誤定義
+├── test/             # pytest 自動化測試
+├── ui/               # HTML / CSS / JavaScript 前端介面
 ├── requirements.txt
 └── README.md
 ```
 
-## 本機執行
+## 本機執行（Windows / CMD）
 
-需要 Python 3.10 或更新版本。
+系統需求：**Python 3.10** 或更新版本。
 
-```bash
-git clone https://github.com/<你的 GitHub 帳號>/physical-therapy-clinic-system.git
+### 1. 下載專案並進入目錄
+
+```cmd
+git clone https://github.com/tml1122-ctrl/physical-therapy-clinic-system.git
 cd physical-therapy-clinic-system
+```
 
+### 2. 建立並啟動虛擬環境
+
+```cmd
 python -m venv .venv
-# Windows: .venv\Scripts\activate
-# macOS/Linux:
-source .venv/bin/activate
+.venv\Scripts\activate
+```
 
+> 若使用 macOS / Linux，啟動指令為：`source .venv/bin/activate`
+
+### 3. 安裝相依套件並初始化展示資料
+
+```cmd
 pip install -r requirements.txt
 python scripts/seed_demo.py
+```
+
+### 4. 啟動服務
+
+```cmd
 uvicorn src.routes:app --host 127.0.0.1 --port 8000
 ```
 
-開啟 http://127.0.0.1:8000
+啟動完成後，打開瀏覽器前往 `http://127.0.0.1:8000` 即可開始操作。
 
-第一次啟動時會依 `migrations/` 自動建立 `data/gear.db`。`scripts/seed_demo.py` 會加入虛構展示預約與訂單；可重複執行，不會重複新增相同展示紀錄。
+- 首次啟動時會依 `migrations/` 自動建立本機 SQLite 資料庫（`data/gear.db`）。
+- `scripts/seed_demo.py` 會匯入預設的展示預約與副產品訂單；該腳本支援重複執行，不會重複建立相同紀錄。
 
-## 執行測試
+## 執行自動化測試
 
-```bash
+在已啟動虛擬環境的終端機中執行：
+
+```cmd
 pytest -v
 ```
 
-## Google Colab Demo
+## 資料與環境說明
 
-本專案附有 `colab_demo.ipynb`，可在 Colab 依序執行：
-1. Clone GitHub repository
-2. 安裝 Python dependencies
-3. 安裝 Cloudflare Tunnel
-4. 初始化展示資料
-5. 啟動 FastAPI 並建立 Quick Tunnel 公開網址
-
-Quick Tunnel 是臨時展示網址，Runtime 結束後即失效。請勿在公開 Tunnel 上放置真實個資或用於正式服務。
-
-## 資料與隱私
-
-- SQLite 資料庫不納入 Git；每次新環境由 migration 建立。
-- 初始治療師、療程與商品均為虛構展示資料。
-- Demo 客戶使用虛構姓名及保留作展示用途的電話字串，不代表真實個案。
-- 不要提交 `.env`、API 金鑰、真實客戶資料或正式資料庫。
-
-## 限制
-
-此版本是課堂原型，尚未實作登入與角色權限、個資保護機制、完整稽核紀錄、正式部署設定及多使用者併發控制。請勿用於真實病患資料或正式營運。
-
-## 開發背景
-
-本專案由課堂「AI 協作程式設計」作業發展而來，功能與程式碼經過人工調整及測試。公開版本保留專案原有的分層設計與主要操作流程。
+- 本機 SQLite 資料庫檔案不納入 Git 版本控管，每次於新環境啟動時皆由 `migrations/` 自動建置乾淨結構。
+- 內建的治療師、療程項目、副產品與展示客戶資料均為系統展示預設值。
