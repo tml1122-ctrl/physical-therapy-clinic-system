@@ -65,7 +65,7 @@ python -m venv .venv
 
 ```cmd
 pip install -r requirements.txt
-python scripts/seed_demo.py
+python -m scripts.seed_demo
 ```
 
 ### 4. 啟動服務
